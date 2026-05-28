@@ -38,6 +38,7 @@ const SUPPORT_GUILD_ID = '1245355400577159208';
 const SUPPORT_WELCOME_CHANNEL_ID = '1245355402246488152';
 const TICKET_CHANNEL_ID = '1245355403181555752';
 const STAFF_ROLE_ID = '1245355401042722872';
+const LOG_CHANNEL_ID = '1337060546670755882';
 
 
 
@@ -413,33 +414,83 @@ ${data.label}
 
 
 
-    // ======================
-    // CLOSE TICKET
-    // ======================
+// ======================
+// CLOSE TICKET
+// ======================
 
-    if (interaction.isButton()) {
+if (interaction.isButton()) {
 
-        if (interaction.customId === 'close_ticket') {
+    if (interaction.customId === 'close_ticket') {
 
-            if (!interaction.member.roles.cache.has(STAFF_ROLE_ID)) {
+        if (!interaction.member.roles.cache.has(STAFF_ROLE_ID)) {
 
-                return interaction.reply({
-                    content: '❌ Alleen staffleden mogen tickets sluiten.',
-                    ephemeral: true
-                });
-            }
+            return interaction.reply({
+                content: '❌ Alleen staffleden mogen tickets sluiten.',
+                ephemeral: true
+            });
+        }
 
-            await interaction.reply({
-                content: '🔒 Ticket wordt gesloten over 5 seconden...'
+        // LOG KANAAL
+        const logChannel = client.channels.cache.get(LOG_CHANNEL_ID);
+
+        // TICKET MAKER OPHALEN
+        const permission = interaction.channel.permissionOverwrites.cache
+            .find(p => p.type === 1 && p.id !== interaction.guild.id);
+
+        const ticketMaker =
+            permission
+                ? `<@${permission.id}>`
+                : 'Onbekend';
+
+        // LOG EMBED
+        const logEmbed = new EmbedBuilder()
+            .setColor('#00d5ff')
+            .setTitle('🎫 Ticket Gesloten')
+            .setDescription(`
+Er is zojuist een ticket gesloten.
+
+### Ticket informatie
+• Ticket Naam: ${interaction.channel.name}
+• Ticket Maker: ${ticketMaker}
+• Gesloten door: ${interaction.user}
+• Datum: <t:${Math.floor(Date.now() / 1000)}:F>
+• Reden: Geen reden opgegeven!
+            `)
+            .setFooter({
+                text: 'LibertyLifeRP Support'
             });
 
-            setTimeout(() => {
+        // KNOP
+        const transcriptButton = new ButtonBuilder()
+            .setLabel('Ticket Transcript')
+            .setStyle(ButtonStyle.Link)
+            .setURL('https://discord.com');
 
-                interaction.channel.delete().catch(() => {});
+        const row = new ActionRowBuilder()
+            .addComponents(transcriptButton);
 
-            }, 5000);
+        // STUUR LOG
+        if (logChannel) {
+
+            await logChannel.send({
+                embeds: [logEmbed],
+                components: [row]
+            });
         }
+
+        // SLUIT BERICHT
+        await interaction.reply({
+            content: '🔒 Ticket wordt gesloten over 5 seconden...'
+        });
+
+        // DELETE CHANNEL
+        setTimeout(() => {
+
+            interaction.channel.delete().catch(() => {});
+
+        }, 5000);
     }
+}
 });
 
 
